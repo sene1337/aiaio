@@ -53,6 +53,9 @@ export function classifyLine(text) {
 // ---------------------------------------------------------------------------
 
 const REDACTIONS = [
+  /(?:\/(?:Users|home|Volumes)\/|[A-Za-z]:[\\/]Users[\\/])[^\s"',;]+/gi,
+  /\b[a-z][\w+.-]*:\/\/[^\s"'<>]+/gi,
+  /["']?(?:[\w-]*[_-])?(?:api[_-]?key|token|secret|password|passwd|pwd)["']?\s*[:=]\s*(?:"[^"]*"?|'[^']*'?|[^\s,;]+)/gi,
   /sk-[A-Za-z0-9_-]{10,}/g,                              // OpenAI/Anthropic-style keys (incl. sk-ant-…)
   /(ghp|gho|ghs|github_pat)_[A-Za-z0-9_]{10,}/g,         // GitHub tokens
   /AKIA[A-Z0-9]{12,}/g,                                  // AWS access keys
@@ -69,7 +72,7 @@ const REDACTIONS = [
   /(?<![\w.])\+?\d[\d ().-]{8,}\d(?![\w.])/g,            // phone-number-shaped sequences
 ];
 
-export function redact(text) {
+export function redactFull(text) {
   let out = String(text);
   for (const re of REDACTIONS) {
     out = out.replace(re, (...args) => {
@@ -78,7 +81,11 @@ export function redact(text) {
       return prefix + '[REDACTED]';
     });
   }
-  return out.slice(0, 80);
+  return out;
+}
+
+export function redact(text) {
+  return redactFull(text).slice(0, 80);
 }
 
 // ---------------------------------------------------------------------------
@@ -163,6 +170,7 @@ const THOUGHT_STOP = new Set(('the a an and or but of to in on for with that thi
 const THOUGHT_EMOTION_RE = /^(panic|fake|stuck|wrong|broken|lost|fail|failed|failing|error|errors|worried|afraid|hope|confused|confusing|impossible|dying|dead|crash|crashed|risky|danger|dangerous|worse|worst|weird|strange|suspicious|doubt|careful)$/i;
 
 function mineThought(text) {
+  text = redactFull(text).replace(/\[REDACTED\]/g, ' ');
   const words = [];
   const seen = new Set();
   const push = (w) => {
@@ -284,12 +292,12 @@ export function extract(files) {
         const text = raw ? firstLine(raw) : null;
         if (text && !looksLikeNoise(text)) {
           if (role === 'user' && agg.asks.length < 40) {
-            agg.asks.push({ at, text: redact(text.slice(0, 160)) });
+            agg.asks.push({ at, text: redact(text) });
           }
           if (WIN_RE.test(text) && agg.moments.length < 24) {
-            agg.moments.push({ at, kind: 'win', text: redact(text.slice(0, 120)) });
+            agg.moments.push({ at, kind: 'win', text: redact(text) });
           } else if (FRUSTRATION_RE.test(text) && agg.moments.length < 24) {
-            agg.moments.push({ at, kind: 'frustration', text: redact(text.slice(0, 120)) });
+            agg.moments.push({ at, kind: 'frustration', text: redact(text) });
           }
         }
         // the thinking stream: what the model was puzzling over at this point

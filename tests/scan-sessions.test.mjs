@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { mergeIndex } from '../scripts/scan-sessions.mjs';
+import { redactFull } from '../scripts/extract-sessioncard.mjs';
+
+test('mask local identity and credentials before splitting excerpts', () => {
+  for (const sample of ['/Users/fixtureUser/work', 'https://fixtureUser.invalid/page',
+    'password="fixtureUser more words"', '{"access_token":"fixtureUser"}']) {
+    assert.ok(!redactFull(sample).includes('fixtureUser'));
+  }
+});
 
 test('capped rescans retain history and replace a session by its stable stem', () => {
   const existing = [

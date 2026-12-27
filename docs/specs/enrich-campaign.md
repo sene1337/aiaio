@@ -1,10 +1,6 @@
 # SPEC: ENRICH — Campaign Enrichment & Session Director
 
-Reconstructed 2026-07-13 from the CEO plan review interview (Codex session
-`019f5dce-21a5`, 42 decisions answered by Brad) after the original run failed
-to save its plan. This document is the durable version, gstack-spec shaped.
-Decision IDs (D1–D25 and named gates) trace to the interview transcript
-(`docs/CEO-INTERVIEW-TRANSCRIPT.md`).
+Reconstructed from the July 2026 design review. The original transcript is private.
 
 ## 1. Why
 

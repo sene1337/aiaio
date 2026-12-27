@@ -2,9 +2,7 @@
 // control decisions can be made from evidence, not vibes.
 //
 // Dev server: events batch-POST to /__qa (a local vite middleware) and land in
-// qa-logs/*.jsonl on disk. Production build: no network calls of any kind —
-// events go to a localStorage ring buffer instead (exportable from console via
-// localStorage.getItem('aiaio-qa')).
+// Only enabled with VITE_AIAIO_QA=1 in development.
 
 export interface QaEvent {
   t: number;         // ms since run start
@@ -12,6 +10,7 @@ export interface QaEvent {
   [key: string]: unknown;
 }
 
+const enabled = import.meta.env.DEV && import.meta.env.VITE_AIAIO_QA === '1';
 const FLUSH_MS = 3000;
 const LS_KEY = 'aiaio-qa';
 const LS_MAX_EVENTS = 4000;
@@ -24,16 +23,18 @@ class Telemetry {
   private firstUse = new Set<string>();
 
   startRun(sessionId: string, fromCard: boolean): void {
-    this.runId = `${sessionId}-${Math.floor(performance.now())}`;
+    if (!enabled) return;
+    this.runId = crypto.randomUUID();
     this.runStartMs = performance.now();
     this.firstUse.clear();
-    this.event('run_start', { session_id: sessionId, from_card: fromCard });
+    this.event('run_start', { from_card: fromCard });
     if (this.timer === null) {
       this.timer = window.setInterval(() => this.flush(), FLUSH_MS);
     }
   }
 
   event(type: string, data: Record<string, unknown> = {}): void {
+    if (!enabled) return;
     this.buffer.push({ t: Math.round(performance.now() - this.runStartMs), type, ...data });
     if (this.buffer.length > 200) this.flush();
   }

@@ -18,7 +18,7 @@ import { AgentLoadout, SessionCard } from './session';
 import { Enemy, EnemyKind, makeEnemy, ENEMY_DEFS } from './enemies';
 import { hashString } from './rng';
 import { CampaignEntry, CampaignRecipe, CombatModifiers } from './campaign';
-import { LevelPlan, SessionDirector } from './session-director';
+import { LevelPlan, SessionDirector, WarningQueue } from './session-director';
 
 export const RUN_COST = {
   fireDivisor: 4,   // weapon tokenCost / this = per-shot cost (was 6; firing felt free)
@@ -1195,9 +1195,19 @@ export class Run {
     for (const e of this.observerInterventions.keys()) if (!kept.has(e)) this.observerInterventions.delete(e);
   }
 
+  private warnings = new WarningQueue();
+
   private stepEnemies(dt: number): void {
     const a = this.avatar;
     if (this.deadPending) this.pruneEnemies();
+    const rangeOf = (e: Enemy) => e.def.kind === 'timeout_blob' ? 520 : e.def.kind === 'tool_turret' ? 560
+      : e.def.kind === 'false_positive_sniper' ? 640 : 0;
+    let oldest = 0;
+    for (const e of this.enemies) {
+      if (!e.dead && !e.telegraphing && e.stunnedUntil <= this.time && Math.abs(e.x - a.x) < rangeOf(e)) {
+        oldest = Math.min(oldest, e.cooldown - dt);
+      }
+    }
     for (const e of this.enemies) {
       // restart crawler resurrection
       if (e.dead && e.def.kind === 'restart_crawler' && !e.respawnUsed && e.stateTimer > 0) {
@@ -1228,10 +1238,12 @@ export class Run {
       // stunned errors are busy reading the ping — no moving, no attacking
       if (e.stunnedUntil > this.time) continue;
 
+      const ready = !e.telegraphing && e.cooldown <= 0 && dist < rangeOf(e);
+      if (ready && !this.warnings.tryStart(this.time, e.cooldown, oldest)) continue;
       switch (e.def.kind) {
         case 'timeout_blob':
           // telegraphed: warning -> visible 0.55s charge -> lob (never same-tick)
-          if (!e.telegraphing && e.cooldown <= 0 && dist < 520) {
+          if (ready) {
             e.telegraphing = true;
             e.stateTimer = 0;
             this.emit('threat_warning', { kind: 'timeout_mortar', x: Math.round(e.x), y: Math.round(e.y) });
@@ -1265,7 +1277,7 @@ export class Run {
           break;
         }
         case 'false_positive_sniper':
-          if (!e.telegraphing && e.cooldown <= 0 && dist < 640) {
+          if (ready) {
             e.telegraphing = true;
             e.stateTimer = 0;
             this.emit('threat_warning', { kind: 'sniper', x: Math.round(e.x), y: Math.round(e.y) });
@@ -1297,7 +1309,7 @@ export class Run {
           break;
         case 'tool_turret':
           // telegraphed: barrel tracks during a 0.45s charge, then the bolt
-          if (!e.telegraphing && e.cooldown <= 0 && dist < 560) {
+          if (ready) {
             e.telegraphing = true;
             e.stateTimer = 0;
             this.emit('threat_warning', { kind: 'tool_bolt', x: Math.round(e.x), y: Math.round(e.y) });

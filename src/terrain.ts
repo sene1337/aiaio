@@ -19,6 +19,8 @@ export class Terrain {
    * carve() only ever REMOVES mass, so an entry can only move downward.
    */
   private surfaceY: Uint16Array;
+  /** regions changed by carve() since the renderer last looked (world px) */
+  readonly dirty: Array<{ x0: number; y0: number; x1: number; y1: number }> = [];
 
   constructor(params: TerrainParams) {
     this.width = params.width;
@@ -100,6 +102,13 @@ export class Terrain {
     }
   }
 
+  /** raw solid-mask read for renderers (1 = solid), no bounds rounding */
+  maskAt(xi: number, yi: number): number {
+    if (xi < 0 || xi >= this.width || yi < 0) return 0;
+    if (yi >= this.height) return 1;
+    return this.mask[yi * this.width + xi];
+  }
+
   solidAt(x: number, y: number): boolean {
     const xi = Math.round(x), yi = Math.round(y);
     if (xi < 0 || xi >= this.width) return false;
@@ -146,6 +155,11 @@ export class Terrain {
       }
     }
     ctx.restore();
+
+    this.dirty.push({
+      x0: Math.max(0, c0x * CELL), y0: Math.max(0, c0y * CELL),
+      x1: Math.min(this.width, (c1x + 1) * CELL), y1: Math.min(this.height, (c1y + 1) * CELL),
+    });
 
     // resettle the surface table over the columns this crater touched. carving
     // only removes mass, so each column's surface can only fall — resume the

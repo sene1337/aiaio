@@ -148,8 +148,8 @@ personality (~50/50 on events it has lines for):
 # Developing the game (for coding agents: GPT, Claude, Codex, anyone)
 
 Everything above is about building LEVELS. This section is for working on the
-GAME CODE. Read it fully before your first edit; read `docs/JOURNAL.md` to see
-what the agents before you did and why.
+GAME CODE. Read it before your first code edit in a session; use the journal
+under the Cross-agent workflow rules when prior work is relevant.
 
 ## Orientation
 
@@ -208,9 +208,9 @@ what the agents before you did and why.
 
 ## Cross-agent workflow rules
 
-1. **Read `docs/JOURNAL.md` before working; append an entry after working.**
-   Format is defined at the top of that file. This is how agents hand off
-   context to each other and to future sessions.
+1. **Read recent or task-relevant `docs/JOURNAL.md` entries when resuming work
+   or when the task depends on earlier decisions. Append one concise entry per
+   completed workstream**, using the format at the top of that file.
 2. **The hygiene trio on every player-visible change:** bump `package.json`
    version (minor = new capability, patch = fixes/copy), add a `CHANGELOG.md`
    entry, tag `v<version>`. Docs-only changes skip the trio.
@@ -219,7 +219,9 @@ what the agents before you did and why.
    `Co-Authored-By: GPT-5.6 SOL <noreply@openai.com>`. This plus the journal
    is the who-did-what record.
 4. **Small fixes commit to main; risky or large work goes on a branch**
-   (`<agent>/<topic>`, e.g. `gpt/touch-controls`) and waits for Brad.
+   (`<agent>/<topic>`, e.g. `gpt/touch-controls`). Complete the authorized
+   implementation and verification on that branch, then wait for Brad before
+   merging. Ask earlier only for an unresolved scope or permission decision.
 5. **Verify before claiming done:** `npm run build` must pass, and if the
    change is visible, load the game and look at it. Report what you actually
    verified, not what should work.

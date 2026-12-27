@@ -28,11 +28,22 @@ const CATEGORY_MURMUR: Record<string, string[]> = {
 
 const PROCESS_MURMUR = ['ok so', 'first', 'checking', 'then', 'almost', 'carefully', 'one thing'];
 
-const MONO_STOP = new Set(('the a an and or but of to in on for with that this from is are was were be it its as at by not no if so we i you they will would could should can may just about there what which when how do did done have has had more some any all very really need want going make').split(' '));
+const MONO_STOP = new Set(('the a an and or but of to in on for with that this from is are was were be it its as at by not no if so we i you they will would could should can may just about there what which when how do did done have has had more some any all very really need want going make ' +
+  'without please does like don\'t after only these give using every here right another where same it\'s other much actually things been also keep even still that\'s i\'ll we\'re currently mean anything can\'t though seems okay everything something most else able earlier because already trying told says doesn\'t getting happened happening proceed acting assisting based couple extra short shoudl').split(' '));
+
+// log-schema keys and values: an error sample that is a raw JSON log line is
+// the harness talking, not the model thinking
+const LOG_DEBRIS = new Set(['parentuuid', 'issidechain', 'sessionid', 'uuid', 'promptid', 'tooluseid', 'epochms',
+  'runid', 'timestamp', 'null', 'true', 'false', 'queue-operation', 'userid', 'requestid', 'messageid']);
 
 /** salient words from a real snippet — same spirit as the extractor's miner */
 function mine(text: string, max: number): string[] {
   const out: string[] = [];
+  // a raw JSON log line yields no thoughts at all (its category murmur still does)
+  if (/"[A-Za-z_]+"\s*:/.test(String(text))) return out;
+  // file paths are locations, not thoughts: drop them whole (they also carry
+  // the local username)
+  text = String(text).replace(/[~.]?\/[^\s]*\/[^\s]*/g, ' ');
   for (const w of String(text).split(/[^A-Za-z0-9'`-]+/)) {
     if (out.length >= max) break;
     const clean = w.replace(/^[`']+|[`']+$/g, '');
@@ -40,6 +51,9 @@ function mine(text: string, max: number): string[] {
     if (MONO_STOP.has(clean.toLowerCase()) || out.includes(clean)) continue;
     // timestamp/id debris and redaction markers read as noise, not thought
     if (/^[0-9:TZ.-]+$/.test(clean) || /^\d{4}-\d{2}/.test(clean) || /REDACTED/i.test(clean)) continue;
+    if (LOG_DEBRIS.has(clean.toLowerCase()) || /^[a-z]+-\d{2,}$/i.test(clean)) continue;
+    // path fragments (project slugs like "-Users-name-...") are not thoughts
+    if (/^-|users-|^private-|^tmp-/i.test(clean)) continue;
     out.push(clean);
   }
   return out;

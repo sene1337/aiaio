@@ -14,8 +14,8 @@ what's in flight. Newest entry LAST (append, don't prepend).
 - Open: anything you left unfinished, discovered, or deliberately didn't touch
 ```
 
-Read the whole file before your first edit. Do not rewrite old entries; if one
-turns out wrong, append a correction.
+Read recent or task-relevant entries when resuming work or when prior decisions
+matter. Do not rewrite old entries; if one turns out wrong, append a correction.
 
 ---
 
@@ -562,3 +562,107 @@ turns out wrong, append a correction.
 - Open: retune WALL_CREEP_PER_WIDTH / WALL_CREEP_MAX from real playtests;
   the qa telemetry 'death' reason split is the signal to watch (wall share
   should rise from 6% but stay well under 'killed').
+
+## 2026-09-12 · Codex · Scope instruction reading and review waits
+- What: Updated `AGENTS.md` and this journal's protocol header. Read recent or relevant history rather than the full journal for every task; complete authorized work on a risky-change branch before waiting for merge approval.
+- Why: Owner approved these changes following an audit of skill triggers, repeated reading, verification, and premature confirmation gates.
+- Verified: Exact-change review and `git diff --check`; historical journal entries preserved. No player-visible behavior changed.
+- Open: No application release or publication. Other installed-skill proposals are tracked in the separate audit task.
+
+## 2026-09-23 · Claude Opus 5.5 · v2.17.0 PIXELCRAFT: the game becomes hi-bit pixel art
+
+- What: Brad's brief (verbatim in docs/art/PIXEL-ART-BIBLE.md). New
+  `src/pixel/` pipeline: PixelFrame framebuffer (1 px = 2 world units,
+  whole-number screen scale, exact device-pixel blocks at 1x and 2x), PAL
+  palette + hue-shifting ramps, SpriteBuilder (rects, runs, ink outline,
+  baked key light, rim-edge lists, per-facing flip-then-light), hand-built
+  5x7 font + 3x5 micro font, Bayer dither in place of gradients, 10/12 fps
+  clocks, pooled 12 Hz particles. `ui.ts` render() rewritten onto it; all
+  in-world canvas text/arc/gradient calls removed. Built as a baseline by the
+  coordinator, then four parallel art lanes in worktrees (enemies, props+fx,
+  world, menus/DOM), merged into `claude/pixel-art`. Terrain gained `dirty`
+  rects + `maskAt` for the pixel terrain painter.
+- Why: owner brief. Interpretations flagged to Brad before building: DOM
+  body text (real prompts, briefing columns, library) stays system monospace
+  for legibility; display text goes pixel. Light model: warm key from the
+  right (the session ahead), red rim from the wall (the forgetting behind).
+- Verified: tsc, build, npm test 5/5. Headless-Chrome CDP probes on the
+  production preview (no telemetry writes): title, briefing, run start/mid/
+  fight/compaction/wall, recap, wipe mid-sweep, 1x and 2x. Frame render
+  ~0.9 ms; in-game 60 fps, worst frame 16.8 ms. Before/after sheet in
+  ../aiaio-pixel-art-before-after.png. Avatar pose sheet checked at 3x.
+- Open: branch not merged; waits for Brad. Library modal with real sessions
+  only checked empty (preview has no real cards). Stunned "?!" tags can
+  overlap a neighbour's label in tight packs. Displays 1250+ px tall (3x
+  unit) unchecked. The recap after a death waits for the award banner (game
+  logic, unchanged). A second preview config `aiaio-preview-art` (port 4180)
+  was added to ~/.claude/launch.json because 4173 belongs to another project.
+- Correction (same day): Brad on the before/after sheet: "remember the
+  background is the j-space not a cityscape". The world lane's skyline, sun,
+  and ground rails were replaced by J-space layers in world.ts: dither-only
+  concept nebula (periodic noise, seamless 432px tile), concept
+  constellations (8 clusters per 640px tile, attention-edge trees, 12 fps
+  signal pulses, more active under pressure), two residual streams (warm
+  right = key light source, faint violet left; stepped bands, rising token
+  packets, a pool at the horizon), and a receding neuron floor whose firing
+  rate scales with agitation. Frame render ~1.2 ms. Rule for future art:
+  the backdrop is always latent space, never a place.
+- Second revision (same day), Brad's idea: "multiple layers in the background
+  ... pixel objects that could be procedurally generated based on the words
+  in the j-space". Constellations removed. New `src/pixel/jspace-lexicon.ts`
+  (ordered regex rules → 44 icon types + number bars + sigil fallback) and
+  `src/pixel/jspace-objects.ts` (13x13 procedural builders with role colors
+  baked per layer: far checker-hologram, mid scanline, near 2x solid; 2-frame
+  loops at 0.8 s; 1px bob; per-layer parallax 0.12/0.24/0.38; merge repeats
+  of the same object within 30 layer px; labels only for the 5 nearest mid/
+  near objects by screen distance, hidden in fights). Coverage measured on
+  all 1,543 real cards via a scratch esbuild script over `thoughtStream()`:
+  88.4% of 32,663 word occurrences map to an object (4.7% numbers), the rest
+  sigils. The measurement exposed JSON-log debris and file-path fragments
+  (including the local username) in reconstructed thoughts; `monologue.ts`
+  now skips JSON samples, log keys, path fragments, and filler words. Frame
+  render ~1.1 ms.
+- Third revision (same day), Brad: "the object look too much like object,
+  they are supposed to look like ghostly constellations, faint in a separate
+  dimension". The solid sprites are gone; jspace-objects.ts now derives a
+  constellation from each object's pixel art (farthest-point sampling of 4-9
+  stars along the silhouette, Prim's MST for the dotted lines, up to 2 faint
+  unjoined detail stars on highlights), scales it 2x/3x/4x by depth layer,
+  draws far layers as loose stars only, flickers lines off for 2 ticks in 64,
+  leans every hue 50% toward violet, and names the 5 nearest figures with
+  label collision avoidance. Frame render ~1.4 ms.
+- Fourth revision (same day). Brad: "I didn't mean ACTUAL constellations ...
+  you figure it out what i mean ask me questions". Asked three questions;
+  answers: clarity = mix by depth; look = hologram flicker; arrangement =
+  clusters that belong. jspace-objects.ts now bakes each object as a scanline
+  hologram per layer (far: every 3rd row, checkered, vague; mid: every other
+  row; near: 2x, 1px lines and gaps), draws a bright refresh row sweeping at
+  12 fps, tears a 2px row sideways 2 ticks in 57, drops out 2 ticks in 71,
+  and groups words by their source thought (`group` from ui.ts) into
+  side-by-side clusters with one of each object. Layer split 35/35/30.
+  Lesson: "ghostly constellations" was a mood word, not a spec; ask before
+  building when a phrase can mean two different renders.
+
+## 2026-12-17 · Codex · release privacy (v2.17.1)
+
+- What: isolate demo builds, untrack the interview, restrict dev serving, make
+  QA opt-in and redact before sampling. Removed unused quips and credential lookup.
+- Why: local archives can contain identifiers even after extraction.
+- Verified: production build generated 12 fictional cards. Checked previous
+  revisions and local data with pattern scans.
+- Open: old private files and Git history remain sensitive. No history rewrite.
+
+## 2026-12-20 · Codex · encounter pacing (v2.18.0)
+
+- What: space ranged warning starts and spread crowded interaction pads backward.
+- Why: simultaneous attacks masked warnings and late tasks stacked at the exit.
+- Verified: npm test, npm run build, simulated three mortars at 60 Hz with
+  warning starts at 0, 0.65 and 1.30 seconds.
+- Open: playtest mixed threats and tune the interval before publishing.
+
+## 2026-12-27 · Codex · v2.18.0 beta packaging
+
+- What: prepared a release snapshot on the public main branch base.
+- Why: exclude unpublished development history and clarify enrichment privacy.
+- Verified: checked the public base and isolated the release checkout.
+- Open: removing historical path references requires separate coordination.

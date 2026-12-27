@@ -38,10 +38,15 @@ const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(h
 const xOf = (width: number, fraction: number) => Math.round(width * clamp(fraction, 0.06, 0.94));
 
 function claim(occupied: number[], candidate: number, width: number, spacing = 110): number {
-  let x = clamp(candidate, 60, width - 80);
-  for (let i = 0; i < 60 && occupied.some((other) => Math.abs(other - x) < spacing); i++) {
-    x = Math.min(width - 80, x + spacing);
-  }
+  // Nearest feasible point is the anchor or a boundary of an occupied interval.
+  const anchor = clamp(candidate, 60, width - 80);
+  const candidates = [anchor, ...occupied.flatMap(x => [x + spacing, x - spacing])]
+    .filter(x => x >= 60 && x <= width - 80);
+  const free = (x: number) => occupied.every(other => Math.abs(other - x) >= spacing);
+  const x = candidates.filter(free).sort((a, b) => Math.abs(a - anchor) - Math.abs(b - anchor))[0]
+    ?? Math.round(occupied.concat(60, width - 80).sort((a,b) => a-b)
+      .reduce((best, end, i, xs) => i && end - xs[i-1] > best.gap
+        ? { gap: end - xs[i-1], mid: (end + xs[i-1]) / 2 } : best, { gap: 0, mid: anchor }).mid);
   occupied.push(x);
   return x;
 }
@@ -86,6 +91,16 @@ function scaledAllocation(base: number[], kinds: EnemyKind[], combat: CombatModi
   return out;
 }
 
+// Only ready threats compete. A dead or out-of-range enemy never holds a slot.
+export class WarningQueue {
+  private next = 0;
+  tryStart(now: number, cooldown: number, oldest: number): boolean {
+    if (now < this.next || cooldown > oldest) return false;
+    this.next = now + 0.65;
+    return true;
+  }
+}
+
 export class SessionDirector {
   static compile(card: SessionCard, options: CompileOptions): LevelPlan {
     const { width, entry, recipe } = options;
@@ -116,6 +131,13 @@ export class SessionDirector {
       const fraction = typeof at === 'number' ? at : 0.14 + (i + 0.3) * (0.72 / Math.max(1, tasks.length));
       stations.push({ x: claim(occupied, xOf(width, fraction), width), taskIndex: i });
     }
+
+    // Backfilling near the exit must not reverse the recorded task sequence.
+    const pads = stations.map(s => s.x).sort((a, b) => a - b);
+    const timeline = [...stations].sort((a, b) =>
+      (tasks[a.taskIndex].at ?? 0.14 + (a.taskIndex + 0.3) * 0.72 / tasks.length) -
+      (tasks[b.taskIndex].at ?? 0.14 + (b.taskIndex + 0.3) * 0.72 / tasks.length));
+    timeline.forEach((station, i) => { station.x = pads[i]; });
 
     for (let i = 0; i < (card.moments ?? []).length; i++) {
       const moment = card.moments![i];

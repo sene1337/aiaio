@@ -13,7 +13,7 @@
     <section id="screen-menu" class="screen" aria-label="Main menu">
       <header id="tl-header">
         <h1 class="sr-only">AIAIO — Agents In Amnesia, Insane Ordnance</h1>
-        <pre class="ascii-logo tl-logo glitchable" aria-hidden="true">
+        <pre class="ascii-logo tl-logo" aria-hidden="true">
  █████╗ ██╗ █████╗ ██╗ ██████╗
 ██╔══██╗██║██╔══██╗██║██╔═══██╗
 ███████║██║███████║██║██║   ██║
@@ -28,15 +28,15 @@
       <div id="tl-map" aria-label="Your timeline">
         <div id="tl-veil" aria-hidden="true">
           <div class="veil-runes"></div>
-          <div class="veil-label">BEFORE THE RECORDS<br/><span id="tl-records-begin" class="dim"></span></div>
+          <div class="veil-label"><div class="veil-title" data-px="1" data-px-wrap="10" data-px-align="left">BEFORE THE RECORDS</div><span id="tl-records-begin" class="dim"></span></div>
         </div>
         <div id="tl-rail-scroll"><div id="tl-rail"></div></div>
         <div id="tl-peek" class="hidden"></div>
         <section id="screen-recap" class="hidden" aria-label="Session recap">
       <div class="briefing-inner">
         <div id="recap-banner">
-          <h2 id="recap-headline">SESSION TERMINATED</h2>
-          <div id="recap-rank-big"></div>
+          <h2 id="recap-headline" data-px="2" data-px-lead="✻" data-px-wrap="30">SESSION TERMINATED</h2>
+          <div id="recap-rank-big" data-px="4"></div>
           <div id="recap-score-line"></div>
           <div id="recap-facts" class="hint"></div>
         </div>
@@ -54,7 +54,7 @@
     </section>
         <section id="screen-briefing" class="hidden" aria-label="Session briefing">
           <div class="briefing-inner">
-            <h2 class="glitchable">SESSION BRIEFING</h2>
+            <h2 class="glitchable" data-px="1" data-px-lead="✻">SESSION BRIEFING</h2>
             <div class="briefing-cols" id="briefing-cols"></div>
             <div class="cmd-list">
               <button class="cmd primary" id="btn-start-match"><span class="caret">❯</span><span class="cmd-name">/enter session</span><span class="cmd-desc">start the run</span></button>
@@ -65,7 +65,7 @@
       </div>
 
       <div id="tl-continue-wrap">
-        <button id="tl-continue" class="hidden"></button>
+        <button id="tl-continue" class="hidden" data-px="1"></button>
         <div id="tl-continue-why" class="hint"></div>
         <div id="tl-howto" class="hidden" aria-label="How to play">
           <span><span class="sb-key">←→</span> move</span>
@@ -158,7 +158,7 @@
     <!-- ============ ENRICHMENT (spec: docs/specs/enrich-campaign.md §4) ============ -->
     <div id="modal-enrich" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="enrich-title">
       <div class="modal-box" style="max-width:640px">
-        <h3 id="enrich-title">✦ ENRICH YOUR HISTORY</h3>
+        <h3 id="enrich-title" data-px="1" data-px-align="left">✦ ENRICH YOUR HISTORY</h3>
         <p id="enrich-copy" class="hint"></p>
         <div id="enrich-choose" class="cmd-list">
           <button class="cmd" id="btn-enrich-opening"><span class="caret">❯</span><span class="cmd-name">SHAPE MY OPENING</span><span class="cmd-desc" id="desc-enrich-opening">six chronological real sessions</span></button>
@@ -193,7 +193,7 @@
 
     <div id="modal-premiere" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="premiere-title">
       <div class="modal-box" style="max-width:620px">
-        <h3 id="premiere-title">CAMPAIGN PREMIERE</h3>
+        <h3 id="premiere-title" data-px="1" data-px-align="left">CAMPAIGN PREMIERE</h3>
         <p id="premiere-copy" class="hint"></p>
         <p id="premiere-first" class="hint"></p>
         <div id="premiere-levels" class="cmd-list"></div>
@@ -207,5 +207,6 @@
     <div id="crt-overlay"></div>
   </div>
   <script type="module" src="./src/main.ts"></script>
+  <script type="module" src="./src/pixel/dom-boot.ts"></script>
 </body>
 </html>

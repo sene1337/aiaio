@@ -1,5 +1,14 @@
 import { combatModifiers, sourceDigest, validateManifest } from '../src/campaign';
-import { planIsReachable, SessionDirector } from '../src/session-director';
+import { planIsReachable, SessionDirector, WarningQueue } from '../src/session-director';
+
+const warnings = new WarningQueue();
+assert(warnings.tryStart(1, 0, 0), 'first threat warns immediately');
+assert(!warnings.tryStart(1, 0, 0) && !warnings.tryStart(1.6, -1, -1), 'no stacked warnings');
+assert(!warnings.tryStart(1.7, -1, -2) && warnings.tryStart(1.7, -2, -2), 'oldest ready threat wins');
+const late = SessionDirector.compile({ tasks: Array.from({ length: 6 }, () => ({ at: 0.94 })) }, { width: 2400 });
+assert(late.stations.every((s,i) => !i || s.x > late.stations[i-1].x), 'preserve tied task order');
+const xs = [...late.stations, ...late.crates].map(s => s.x).concat(late.permissionTerminalX);
+assert(xs.every((x,i) => xs.slice(0,i).every(y => Math.abs(x-y) >= 110)), 'late interactions stay separate');
 import { SessionCard } from '../src/session';
 
 function assert(condition: boolean, message: string): void {

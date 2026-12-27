@@ -11,6 +11,10 @@ import {
 import { CampaignEntry, CampaignManifest } from './campaign';
 import { buildMemoryMap, sessionDate } from './history';
 import { episodeHeadline } from './episode-summary.js';
+import { paintWall } from './pixel/dom-wall';
+import { dither, domUnit, pxCanvas, reducedMotion, sizeCanvas } from './pixel/dom-kit';
+import { avatarSprite } from './pixel/avatar';
+import { PAL } from './pixel/palette';
 
 export type TrackId = 'campaign' | 'memory' | 'fictional' | 'custom';
 
@@ -69,39 +73,54 @@ function runeBar(done: number, total: number): string {
 }
 
 /**
- * The forgetting veil is alive: a churning rune field whose right edge
- * undulates with grinding teeth. Pre-history only; pure cosmetics, cheap DOM
- * text at ~8fps, paused while the menu is hidden.
+ * The forgetting veil is alive: the wall of forgetting itself, painted as a
+ * pixel canvas in the in-game wall's language (void mass, dithered band, a
+ * grinding magenta/red edge, a rune field inside). Pre-history only; pure
+ * cosmetics at 10 fps, paused while the menu is hidden, one still frame
+ * under reduced motion.
  */
 function startVeil(): void {
   const el = document.querySelector('#tl-veil .veil-runes') as HTMLElement | null;
   if (!el) return;
-  const BODY = '▓▓▒▒░░█▒';
-  const TEETH = '╬≠☓✕×≢∦';
-  const SPARSE = ' ░▒';
-  let t = 0;
+  const cv = pxCanvas(1, 1, domUnit(), 'veil-canvas');
+  el.replaceChildren(cv);
+  const ctx = cv.getContext('2d')!;
+  let tick = 0;
+  let stillDrawn = '';
   const draw = () => {
     if (document.hidden || $('screen-menu').classList.contains('hidden')) return;
-    t += 0.12;
-    const rows = Math.ceil((el.clientHeight || 400) / 15);
-    const out: string[] = [];
-    for (let r = 0; r < rows; r++) {
-      // per-row width waves out of phase: the edge undulates
-      const w = 8 + Math.round(3.5 * Math.sin(t * 1.7 + r * 0.55) + 1.5 * Math.sin(t * 0.6 + r * 1.3));
-      let line = '';
-      for (let c = 0; c < w; c++) {
-        const deep = 1 - c / Math.max(1, w);
-        const set = deep > 0.45 ? BODY : SPARSE;
-        line += set[Math.floor(Math.abs(Math.sin(r * 31.7 + c * 17.3 + Math.floor(t * 2))) * set.length) % set.length];
-      }
-      // the grinding tooth at the edge
-      line += TEETH[Math.floor(Math.abs(Math.sin(r * 13.1 + Math.floor(t * 3))) * TEETH.length) % TEETH.length];
-      out.push(line);
-    }
-    el.textContent = out.join('\n');
+    const U = domUnit();
+    const w = Math.ceil((el.clientWidth || 132) / U);
+    const h = Math.ceil((el.clientHeight || 400) / U);
+    const still = reducedMotion();
+    const key = `${w}x${h}@${U}`;
+    if (still && stillDrawn === key) return;
+    stillDrawn = still ? key : '';
+    sizeCanvas(cv, w, h, U);
+    tick++;
+    // the edge sits about two thirds across the veil: the mass behind, the
+    // dithered band and the grinding teeth facing the timeline
+    paintWall(ctx, w, h, { tick: still ? 0 : tick, edge: Math.round(w * 0.62), swell: 2, runes: 0.45, seed: 11 });
   };
   draw();
-  window.setInterval(draw, 120);
+  window.setInterval(draw, 100);
+}
+
+// ---- your guy on the map: the real avatar sprite, walking between nodes ----
+
+type GuyPose = 'stand' | 'walk0' | 'walk1' | 'walk2' | 'walk3';
+const GUY_W = 26, GUY_H = 24, GUY_AX = 13, GUY_AY = 21;
+const WALK: GuyPose[] = ['walk0', 'walk1', 'walk2', 'walk3'];
+
+function drawGuy(cv: HTMLCanvasElement, pose: GuyPose, blink: boolean, flip: boolean): void {
+  const ctx = cv.getContext('2d')!;
+  ctx.clearRect(0, 0, GUY_W, GUY_H);
+  // contact shadow: a dithered pool under the feet
+  dither(ctx, GUY_AX - 7, GUY_AY + 1, 15, 1, PAL.ink, 10);
+  dither(ctx, GUY_AX - 5, GUY_AY + 2, 11, 1, PAL.ink, 6);
+  const s = avatarSprite({ pose, blink, typing: 0, headsDown: false, model: 1, hurt: false });
+  const ax = flip ? s.w - 1 - s.ax : s.ax;
+  ctx.drawImage(flip ? s.flipped : s.canvas, GUY_AX - ax, GUY_AY - s.ay);
 }
 
 export class Timeline {
@@ -110,6 +129,12 @@ export class Timeline {
   private expandedEra: number | null = null;
   private flat: TimelineNode[] = [];
   private guy: HTMLElement | null = null;
+  private guyCanvas: HTMLCanvasElement | null = null;
+  private guyX = NaN;
+  private guyAnim = 0;
+  private guyIdle = 0;
+  private guyFlip = false;
+  private guyWalking = false;
   private suppressGuyTransition = false;
 
   constructor(private cfg: TimelineConfig) {
@@ -432,11 +457,26 @@ export class Timeline {
         }
       });
     }
-    // your guy on the map (one element, repositioned via applyFocus)
+    // your guy on the map (one element, repositioned via applyFocus): the
+    // real avatar sprite in a small canvas at a whole-number scale
     this.guy = document.createElement('div');
     this.guy.id = 'tl-guy';
-    this.guy.textContent = '▟>​_▙';
+    this.guy.setAttribute('aria-hidden', 'true');
+    this.guyCanvas = pxCanvas(GUY_W, GUY_H, domUnit());
+    this.guy.appendChild(this.guyCanvas);
+    this.guyX = NaN;
+    cancelAnimationFrame(this.guyAnim);
+    this.guyWalking = false;
+    drawGuy(this.guyCanvas, 'stand', false, this.guyFlip);
     root.appendChild(this.guy);
+    if (!this.guyIdle) {
+      // idle: the prompt cursor on his face blinks (10 fps clock, 2 Hz blink)
+      this.guyIdle = window.setInterval(() => {
+        if (!this.guyCanvas || this.guyWalking || document.hidden) return;
+        if ($('screen-menu').classList.contains('hidden')) return;
+        drawGuy(this.guyCanvas, 'stand', !reducedMotion() && Math.floor(performance.now() / 500) % 2 === 0, this.guyFlip);
+      }, 100);
+    }
   }
 
   private renderContinue(view: TrackView): void {
@@ -469,19 +509,56 @@ export class Timeline {
       const box = el.getBoundingClientRect();
       const chip = el.querySelector('.chip') as HTMLElement | null;
       const chipBox = (chip ?? el).getBoundingClientRect();
-      this.guy.style.transition = this.suppressGuyTransition ? 'none' : 'left 600ms cubic-bezier(.45,0,.55,1)';
-      this.guy.style.left = `${box.left - railBox.left + box.width / 2 - 16}px`;
-      this.guy.style.top = `${chipBox.top - railBox.top - 16}px`;
-      this.guy.classList.toggle('walking', !this.suppressGuyTransition);
-      if (!this.suppressGuyTransition) {
-        window.setTimeout(() => this.guy?.classList.remove('walking'), 650);
-      }
+      // feet on the chip's top border; whole CSS pixels only
+      const U = domUnit();
+      const x = Math.round(box.left - railBox.left + box.width / 2 - GUY_AX * U);
+      const y = Math.round(chipBox.top - railBox.top + 8 - (GUY_AY + 1) * U);
+      this.walkGuyTo(x, y, !this.suppressGuyTransition);
     }
     const n = this.flat[this.focus];
     const peek = $('tl-peek');
     if (!n) { peek.classList.add('hidden'); return; }
     peek.classList.remove('hidden');
     peek.innerHTML = `<pre>${n.peek.map((l, i) => i === 0 ? `<span class="k">${escapeHtml(l)}</span>` : escapeHtml(l)).join('\n')}</pre>`;
+  }
+
+  /**
+   * Move your guy to (x, y). Animated moves walk: the position eases over
+   * 600 ms in whole pixels while the sprite steps through its walk frames by
+   * distance covered (feet never skate) and faces the direction of travel.
+   */
+  private walkGuyTo(x: number, y: number, animate: boolean): void {
+    const guy = this.guy, cv = this.guyCanvas;
+    if (!guy || !cv) return;
+    cancelAnimationFrame(this.guyAnim);
+    guy.style.top = `${y}px`;
+    const x0 = this.guyX;
+    if (!animate || Number.isNaN(x0) || x0 === x || reducedMotion()) {
+      this.guyX = x;
+      guy.style.left = `${x}px`;
+      this.guyWalking = false;
+      drawGuy(cv, 'stand', false, this.guyFlip);
+      return;
+    }
+    this.guyFlip = x < x0;
+    this.guyWalking = true;
+    const U = domUnit();
+    const t0 = performance.now();
+    const DUR = 600;
+    let lastPose = '';
+    const step = (now: number) => {
+      const p = Math.min(1, (now - t0) / DUR);
+      const e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+      const cx = Math.round(x0 + (x - x0) * e);
+      this.guyX = cx;
+      guy.style.left = `${cx}px`;
+      // one walk frame per 4 art pixels of travel
+      const pose: GuyPose = p >= 1 ? 'stand' : WALK[Math.floor(Math.abs(cx - x0) / (4 * U)) % 4];
+      if (pose !== lastPose) { drawGuy(cv, pose, false, this.guyFlip); lastPose = pose; }
+      if (p < 1) this.guyAnim = requestAnimationFrame(step);
+      else this.guyWalking = false;
+    };
+    this.guyAnim = requestAnimationFrame(step);
   }
 
   private onKey(e: KeyboardEvent): void {

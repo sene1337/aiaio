@@ -8,11 +8,14 @@
 machine becomes a playable level. Your prompts are the tasks, your errors are
 the monsters, your compactions are the wall chasing you.
 
-> **Beta notes.** Desktop and keyboard required (mobile gets an honest gate).
-> SessionCards are generated locally and never leave your machine. Sharing a card
-> with someone is possible but experimental: cards contain redacted snippets of
-> your real prompts, so read `public/cards/<card>.json` yourself before you send
-> it to anyone. A proper pre-share review UI is the headline of the next beta.
+> **v2.18.0 public beta** · Desktop and keyboard required. Try the fictional
+> campaign for the new pixel art, staggered enemy warnings and better spacing
+> around crowded task stations. [Report a bug](https://github.com/sene1337/aiaio/issues)
+> with the fictional level and steps to reproduce. Leave private logs out.
+>
+> Scanning runs locally. Optional enrichment can send excerpts to your configured
+> model provider. Cards can contain personal details even after redaction.
+> Review every field before sharing.
 
 **Your real session is the level.** Its timeline is the terrain you cross. Your
 real errors spawn as monsters at the points where they actually happened. Your
@@ -210,21 +213,16 @@ explicit agent/CLI request.
 - Read-and-aggregate only. Log content is inert data, never executed or followed.
 - Samples are redacted (API keys, tokens, JWTs, credentials, emails, hex blobs) and
   truncated to 80 chars, but **skim `public/cards/*.json` before sharing**.
-- `public/cards/` is gitignored, so your session data never lands in the repo.
+- `public/cards/` is gitignored, but never force-add it.
 
 You can also drop any SessionCard `.json` on the menu, or build one by hand:
 `node scripts/extract-sessioncard.mjs <dir-or-jsonl> -o card.json`.
 
 ## QA telemetry (dev mode)
 
-Playing via `npm run dev` records gameplay telemetry to `qa-logs/*.jsonl`
-(gitignored): every fire, work, damage, compaction, and death event, first-use
-timing per control, and a snapshot every 2s (position, vitals, wall gap, selected
-weapon). It exists to analyze how the game is actually learned and played, so
-balance comes from evidence rather than vibes. The events POST to a
-dev-server-only endpoint on localhost. **Production builds have no endpoint and
-make no network calls**, so telemetry falls back to a localStorage ring buffer
-(`localStorage.getItem('aiaio-qa')`).
+Gameplay logging is off by default. Use `VITE_AIAIO_QA=1 npm run dev` to enable local QA logs. Production skips QA recording. Existing logs and browser storage are retained.
+
+Keep the development server on loopback. Treat the whole working directory as private. Optional enrichment can send excerpts to the configured provider. Redaction is best effort. For offline use, skip enrichment or use the baseline writer. Publish only a fresh demo build from a clean checkout.
 
 ## SessionCard schema
 

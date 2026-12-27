@@ -31,12 +31,12 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   },
   hallucination_ghost: {
     kind: 'hallucination_ghost', name: 'hallucination-ghost', glyph: '⌇', hp: 16, touchDamage: 12,
-    color: '#c792ea', friendly: false,
+    color: '#b18aff', friendly: false,
     flavor: 'phases in and out, teleports, is absolutely sure it exists',
   },
   regression_splitter: {
     kind: 'regression_splitter', name: 'regression-splitter', glyph: '☢', hp: 22, touchDamage: 9,
-    color: '#f47067', friendly: false,
+    color: '#ff4f9a', friendly: false,
     flavor: 'kill it and two smaller ones appear. passed on main, though',
   },
   restart_crawler: {
@@ -46,7 +46,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   },
   false_positive_sniper: {
     kind: 'false_positive_sniper', name: 'false-positive-sniper', glyph: '↯', hp: 14, touchDamage: 6,
-    color: '#f47067', friendly: false,
+    color: '#ffe066', friendly: false,
     flavor: 'telegraphs a laser with 100% confidence and ~70% accuracy',
   },
   tool_turret: {
@@ -56,7 +56,7 @@ export const ENEMY_DEFS: Record<EnemyKind, EnemyDef> = {
   },
   overflow_emitter: {
     kind: 'overflow_emitter', name: 'overflow-emitter', glyph: '⟰', hp: 30, touchDamage: 10,
-    color: '#f47067', friendly: false,
+    color: '#ff5a52', friendly: false,
     flavor: 'PRIORITY TARGET: while alive nearby, the wall of forgetting advances 60% faster',
   },
   recovery_sprite: {

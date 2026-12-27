@@ -5,6 +5,68 @@ All notable changes to AIAIO are documented here. Format follows
 [semver](https://semver.org/) (minor = new player-facing capability,
 patch = fixes and copy).
 
+## [2.18.0] — 2026-12-20
+
+- Mortars, turrets and snipers take turns starting their attack warnings.
+- Crowded task stations and crates can spread back from the exit while tasks
+  retain their recorded order.
+
+## [2.17.1] — 2026-12-17
+
+- Build the fictional demo without copying the private library. Disable gameplay
+  logging by default, remove implicit credential lookup and the unused quip
+  endpoint, and filter sensitive text before sampling or enrichment.
+
+## [2.17.0] — 2026-09-23 — PIXELCRAFT
+
+### Changed
+- **The whole game is hi-bit pixel art.** The world renders into a low-res
+  framebuffer (about 330 rows) scaled to the screen by a whole number with
+  smoothing off: no subpixels, no anti-aliasing, no gradients anywhere.
+  Palette of deep violet grounds, warm ember light, and bright accents; every
+  shade comes from hue-shifted ramps (shadows lean violet, highlights warm).
+- **Procedural sprites from rects and pixel runs**, each with a hard ink
+  outline and key light baked in: the agent (a walking terminal with a
+  readable stride, idle breath, and per-facing lighting), eight redrawn error
+  creatures with distinct silhouettes and idle, charge, and stunned poses,
+  CRT task kiosks, crates, the permission terminal, a portal exit gate, and
+  subagents on sagging token tethers.
+- **Rim lighting:** warm key light from the right; the wall of forgetting
+  throws a red rim on the agent's left side as it closes in; nearby enemies
+  get a bright rim on the side facing you.
+- **The background is J-space, the model's latent space, and its thoughts
+  are projected into it as holograms.** Every word the model was turning
+  over (verbatim from thinking blocks, or reconstructed from the session's
+  record) picks one of 44 object types from a lexicon (an hourglass for
+  "hung?", a loop for "retry", a key for "permission", a robot for "Opus", a
+  power button for "boot"...; numbers become bar charts of their own digits,
+  unclaimed words a carved sigil). Each appears as a faint scanline
+  projection: thin horizontal lines, a bright refresh row sweeping down, a
+  row that slips sideways now and then like a broken transmission. Words
+  from the same moment of thinking float together as a small cluster.
+  Depth decides clarity: far clusters are vague hints, mid ones readable,
+  the nearest layer resolves into recognizable objects at twice the size.
+  The nearest few are named. The lexicon was measured on the real archive:
+  88% of 32,663 thought words map to an object. Behind them: dithered
+  concept nebulae, the residual stream rising as the key light's source,
+  twinkling token-stars, and a neuron floor that fires harder under context
+  pressure.
+- Reconstructed thoughts no longer include JSON log debris (parentUuid,
+  isSidechain, null...), file paths, or filler words.
+- **The wall of forgetting:** a jagged grinding edge over a consumed void,
+  static, sinking debris, embers, and a vertical COMPACTION FRONT label.
+- **Animation at pixel cadence:** subtle loops step at 10 fps and pooled
+  particles (sparks, dust, twinkles, embers, debris) at 12 fps while the game
+  runs at 60. Popups blink out instead of fading; fades use quarter steps or
+  dither.
+- **Menus and HUD:** a procedural pixel logo with bevels and a sweeping glint,
+  pixel headings and rank letters, stepped pixel frames, dithered backdrops,
+  and the veil and wall-wipe transition rebuilt in the wall's language. Long
+  real-session text stays in crisp monospace for legibility. The map avatar
+  is the real sprite.
+- Enemy accents are now distinct per error class (regression magenta,
+  false-positive yellow, overflow red).
+
 ## [2.16.0] — 2026-09-08
 
 ### Changed

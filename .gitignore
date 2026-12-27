@@ -6,3 +6,14 @@ session-dumps/
 public/packs/
 promo/
 .gstack/
+.env
+.env.*
+*.pem
+*.key
+*.jsonl
+*.sqlite*
+*.db
+*.log
+.DS_Store
+docs/CEO-INTERVIEW-TRANSCRIPT.md
+*.sessioncard.json

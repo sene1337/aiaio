@@ -26,8 +26,9 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
+      - run: npm test
       - run: npm run build
-      - run: node scripts/make-demo-cards.mjs dist
+
       - uses: actions/configure-pages@v5
         with:
           enablement: true

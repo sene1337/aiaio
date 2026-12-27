@@ -109,7 +109,7 @@ export function computeRank(outcome: CampaignOutcome, workFrac: number): Rank {
 }
 
 export const RANK_COLORS: Record<Rank, string> = {
-  S: '#7ee787', A: '#6cb6ff', B: '#dedad2', C: '#e3b341', D: '#f47067',
+  S: '#7ee787', A: '#6cb6ff', B: '#e3dac5', C: '#ffb347', D: '#ff5a52',
 };
 
 // ---------------------------------------------------------------------------

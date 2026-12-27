@@ -29,6 +29,7 @@ test('campaign enrichment enforces gates and atomically emits a baseline manifes
   const root = mkdtempSync(join(tmpdir(), 'aiaio-enrich-'));
   mkdirSync(join(root, 'scripts'), { recursive: true });
   cpSync(join(process.cwd(), 'scripts', 'enrich-campaign.mjs'), join(root, 'scripts', 'enrich-campaign.mjs'));
+  cpSync(join(process.cwd(), 'scripts', 'extract-sessioncard.mjs'), join(root, 'scripts', 'extract-sessioncard.mjs'));
   writeFixture(root, 5);
   let result = spawnSync(process.execPath, ['scripts/enrich-campaign.mjs', '--profile', 'opening', '--baseline'], { cwd: root, encoding: 'utf8' });
   assert.equal(result.status, 3);
